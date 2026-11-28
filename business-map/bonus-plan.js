@@ -60,8 +60,13 @@
     }
     const tree=visit(ids.get('self'));
     if(visited.size!==ids.size) warnings.push('自分につながっていないメンバーは試算対象外です');
-    const self=ids.get('self'),f=fields(self),own=pv(self);
-    const bsiCount=(children.get('self')||[]).filter(p=>fields(p).bsiEligible&&(actual||p.status!=='next-month')&&pv(p)>=10000).length;
+    // Personal PV includes direct Prime Customers, never an ABO downline's volume.
+    // Card values are incremental purchases, not already aggregated personal PV.
+    const countedPv=p=>(actual||countsForGroupPv(p))?pv(p):0;
+    const personalPv=p=>countedPv(p)+(p.type==='ABO'?(children.get(p.id)||[])
+      .filter(child=>child.type==='カスタマー').reduce((sum,child)=>sum+countedPv(child),0):0);
+    const self=ids.get('self'),f=fields(self),own=personalPv(self);
+    const bsiCount=(children.get('self')||[]).filter(p=>fields(p).bsiEligible&&(actual||p.status!=='next-month')&&personalPv(p)>=10000).length;
     const bsi=own>=10000?[0,2000,4000,9000,12000,15000,18000][Math.min(6,bsiCount)]:0;
     const directAbos=(children.get('self')||[]).filter(p=>p.type==='ABO'&&(actual||p.status!=='next-month'));
     const bronze9Legs=directAbos.filter(p=>cache.get(p.id)?.percent>=3).length;
@@ -73,7 +78,7 @@
     const monthlyQ=f.spBonusEligible&&own>=10000?(tree.sp==='I'?100000:tree.sp==='II'?20000:0):0;
     if(tree.percent===21&&!f.spBonusEligible) warnings.push('SP資格条件未確認：リーダーシップ・月次Q強化は未加算');
     const items={performance:tree.performance,bsi,bronze9,bronze15,leadership,monthlyQ,repeatOrder,other:f.otherMonthlyBonus};
-    return {...tree,bsiCount,bronze9Legs,bronze15Legs,items,totalIncome:Object.values(items).reduce((s,n)=>s+n,0),warnings:[...new Set(warnings)],fields:f};
+    return {...tree,personalPv:own,bsiCount,bronze9Legs,bronze15Legs,items,totalIncome:Object.values(items).reduce((s,n)=>s+n,0),warnings:[...new Set(warnings)],fields:f};
   }
   root.BonusPlan={countsForGroupPv,calculate,fields,rate,bronze,BV_PER_PV,TAX};
   if(typeof module!=='undefined'&&module.exports) module.exports=root.BonusPlan;

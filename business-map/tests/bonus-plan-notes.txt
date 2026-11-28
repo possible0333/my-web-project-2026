@@ -8,7 +8,7 @@ The contract's older BSI table is superseded here by the supplied FY2027 table (
 Current average BV/PV verified against https://www.amwaylive.com/psl/houtei.html : 1.446.
 
 Explicit user choices: PV estimates; no annual bonuses; disregard historical bronze eligibility conditions.
-v1.110 reinstates monthly bronze conditions: own planned PV >=10,000; own rate >=9%/15%; three DIRECT ABO legs >=3%/6%; remaining count (0–11 previous awards).
+v1.110 reinstates monthly bronze conditions: personal PV (own + direct Prime Customers) >=10,000; own rate >=9%/15%; three DIRECT ABO legs >=3%/6%; remaining count (0–11 previous awards).
 Nested ABOs in a single leg do not count as multiple direct legs. Customers and next-month direct ABOs do not qualify as legs.
 Both bonuses may apply simultaneously. Other actual qualification rules are NOT enforced.
 All totals are estimates, not eligibility certification or guaranteed payouts.
@@ -19,7 +19,7 @@ Calculated line items are rounded to nearest yen. Fixed BSI/bronze/monthly-Q/rep
 Next-month card's own PV is excluded; descendants remain independently included, consistent with existing map PV calculations.
 All non-ABO planned purchases accrue to their nearest ABO (prospects assumed to purchase as customers until changed to ABO).
 Customer/retail PV must not also be included in the sponsor's entered individual PV: each card is incremental volume.
-BSI uses checked, directly sponsored ABO/customer cards with own planned PV >=10,000 and self own planned PV >=10,000.
+BSI uses checked, directly sponsored ABO/customer cards with personal PV (own + direct Prime Customers) >=10,000 and self personal PV (own + direct Prime Customers) >=10,000.
 The checkbox is a manually confirmed 13-month eligibility marker; it does not expire automatically.
 Leadership/Q require the self SP-eligibility confirmation. Domestic descendants' SP qualification is assumed from PV structure.
 Repeat order requires manually confirmed program eligibility and current streak month; it does not advance itself.
@@ -28,3 +28,7 @@ Annual, lump sum and retail profits are excluded.
 
 Test: node business-map/tests/bonus-plan.cjs
 No Supabase schema/auth/RLS/API behavior was changed: existing JSON serialization carries additional fields.
+
+ v1.168: Both plan and actual use personal PV for incentive qualification. Plan respects counted statuses; actual ignores statuses. Direct ABO/downline PV is excluded from personal qualification. Performance gross-minus-distribution is unchanged.
+Official definitions: https://amway-jpn.zendesk.com/hc/ja/articles/11473160121492
+BSI: https://amway-jpn.zendesk.com/hc/ja/articles/41119215563796

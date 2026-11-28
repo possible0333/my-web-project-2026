@@ -94,3 +94,24 @@ assert.equal(B.calculate({self:person('self',200000),members:[]},'actual').total
 const before=JSON.stringify(dual);B.calculate(dual,'actual');assert.equal(JSON.stringify(dual),before);
 assert(html.includes('data-bonus-basis="plan"'));assert(html.includes('data-bonus-basis="actual"'));
 console.log('Actual PV, status independence, branch distribution, BSI and plan isolation: passed');
+
+// Personal PV qualification includes direct customers, not ABO group volume.
+const personalState={self:person('self',0,'ABO',null,{actual:0}),members:[
+  person('c',10000,'カスタマー','self',{actual:10000,bsiEligible:true}),
+  person('a',0,'ABO','self',{actual:0,bsiEligible:true}),
+  person('ac',10000,'カスタマー','a',{actual:10000})
+]};
+for(const basis of ['plan','actual']){
+  const r=B.calculate(personalState,basis);
+  assert.equal(r.personalPv,10000);assert.equal(r.bsiCount,2);assert.equal(r.items.bsi,4000);
+  assert.equal(r.total,20000); // qualification must not double-count purchases
+}
+const bronzeCustomers={self:person('self',0),members:[person('c',10000,'カスタマー'),person('a',200000),person('b',200000),person('d',200000)]};
+assert.equal(B.calculate(bronzeCustomers).items.bronze9,5000);
+assert.equal(B.calculate(bronzeCustomers).items.bronze15,30000);
+const inactive=JSON.parse(JSON.stringify(personalState));inactive.members[0].status='befriend';
+assert.equal(B.calculate(inactive).items.bsi,0);
+assert.equal(B.calculate(inactive,'actual').items.bsi,4000);
+const noCustomer=JSON.parse(JSON.stringify(personalState));noCustomer.members[0].type='プロスペ';
+assert.equal(B.calculate(noCustomer).personalPv,0);
+console.log('Personal PV qualification: direct customer, ABO exclusion, status and both bases passed');
