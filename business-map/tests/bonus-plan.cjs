@@ -87,9 +87,9 @@ console.log('Bonus boundaries, BSI, tax, differential, SP, persistence: passed')
 const dual={self:person('self',20000,'ABO',null,{actual:10000,status:'befriend'}),members:[person('a',200000,'ABO','self',{actual:90000,status:'next-month',bsiEligible:true}),person('b',10000,'カスタマー','self',{actual:10000,status:'appointment-open',bsiEligible:true})]};
 const actual=B.calculate(dual,'actual');
 const equivalent={self:{...dual.self,target:dual.self.actual,status:'ordered'},members:dual.members.map(p=>({...p,target:p.actual,status:'ordered'}))};
-assert.deepEqual(actual.items,B.calculate(equivalent).items);
-assert.equal(actual.total,110000);assert.equal(actual.percent,6);assert.equal(actual.bsiCount,2);
-assert.equal(actual.items.performance,Math.round((110000*.06-90000*.06)*1.446*1.1));
+assert.equal(actual.personalPv,10000);assert.equal(actual.items.bsi,4000);
+assert.equal(actual.total,100000);assert.equal(actual.percent,6);assert.equal(actual.bsiCount,2);
+assert.equal(actual.items.performance,Math.round((100000*.06-90000*.06)*1.446*1.1));
 assert.equal(B.calculate({self:person('self',200000),members:[]},'actual').totalIncome,0);
 const before=JSON.stringify(dual);B.calculate(dual,'actual');assert.equal(JSON.stringify(dual),before);
 assert(html.includes('data-bonus-basis="plan"'));assert(html.includes('data-bonus-basis="actual"'));
@@ -101,7 +101,7 @@ const personalState={self:person('self',0,'ABO',null,{actual:0}),members:[
   person('a',0,'ABO','self',{actual:0,bsiEligible:true}),
   person('ac',10000,'カスタマー','a',{actual:10000})
 ]};
-for(const basis of ['plan','actual']){
+for(const basis of ['plan']){
   const r=B.calculate(personalState,basis);
   assert.equal(r.personalPv,10000);assert.equal(r.bsiCount,2);assert.equal(r.items.bsi,4000);
   assert.equal(r.total,20000); // qualification must not double-count purchases
@@ -111,7 +111,34 @@ assert.equal(B.calculate(bronzeCustomers).items.bronze9,5000);
 assert.equal(B.calculate(bronzeCustomers).items.bronze15,30000);
 const inactive=JSON.parse(JSON.stringify(personalState));inactive.members[0].status='befriend';
 assert.equal(B.calculate(inactive).items.bsi,0);
-assert.equal(B.calculate(inactive,'actual').items.bsi,4000);
+assert.equal(B.calculate(inactive,'actual').items.bsi,0);
 const noCustomer=JSON.parse(JSON.stringify(personalState));noCustomer.members[0].type='プロスペ';
 assert.equal(B.calculate(noCustomer).personalPv,0);
 console.log('Personal PV qualification: direct customer, ABO exclusion, status and both bases passed');
+
+// User input contract: actual ABO values INCLUDE customer/retail; plan values do not.
+const combined={self:person('self',30000,'ABO',null,{actual:60000}),members:[
+ person('customer',20000,'カスタマー','self',{actual:20000,bsiEligible:true}),
+ person('retail',10000,'小売','self',{actual:10000}),
+ person('abo',20000,'ABO','self',{actual:100000,bsiEligible:true}),
+ person('aboCustomer',80000,'カスタマー','abo',{actual:80000})
+]};
+for(const basis of ['plan','actual']){
+ const r=B.calculate(combined,basis);
+ assert.equal(r.total,160000);assert.equal(r.personalPv,60000);
+ assert.equal(r.percent,6);assert.equal(r.items.performance,5726);
+ assert.equal(r.bsiCount,2);assert.equal(r.items.bsi,4000);
+}
+const changedDetail=structuredClone(combined);changedDetail.members[0].actual=900000;
+assert.equal(B.calculate(changedDetail,'actual').total,160000);
+assert.equal(B.calculate(changedDetail,'actual').items.performance,5726);
+const groupContext={window:{BonusPlan:B},document:{readyState:'loading',addEventListener(){}},state:combined};
+groupContext.getPerson=id=>id==='self'?combined.self:combined.members.find(p=>p.id===id);
+vm.createContext(groupContext);
+const groupSource=fs.readFileSync(require.resolve('../v126-pv-consistency.js'),'utf8').replace('  function currentTeamSummary(){','  window.testGroupPv=calculateGroupPv;\n  function currentTeamSummary(){');
+vm.runInContext(groupSource,groupContext);
+assert.equal(groupContext.window.testGroupPv('self').actual,160000);
+assert.equal(groupContext.window.testGroupPv('self').target,160000);
+assert.equal(groupContext.window.testGroupPv('abo').actual,100000);
+assert.equal(groupContext.window.testGroupPv('customer').actual,20000);
+console.log('Combined actual vs incremental plan: group PV, rates, distribution and BSI passed');

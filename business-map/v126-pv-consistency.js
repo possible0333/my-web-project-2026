@@ -8,7 +8,7 @@
   // Current map GrPV:
   // own personal PV + every direct child line recursively.
   // A descendant is counted only inside its parent/front line, so there is no double count.
-  function calculateGroupPv(id,trail){
+  function calculateGroupPv(id,trail,underAbo=false){
     const seen=trail || new Set();
     if(seen.has(id)) return {target:0,actual:0};
     const person=getPerson(id);
@@ -17,11 +17,11 @@
 
     const planCounts=eligibleForCurrentMonth(person);
     let target=planCounts ? Number(person.target||0) : 0;
-    let actual=Number(person.actual||0);
+    let actual=(!underAbo||person.type==='ABO')?Number(person.actual||0):0;
 
     const children=(state.members||[]).filter(p=>p.parentId===id);
     children.forEach(child=>{
-      const line=calculateGroupPv(child.id,new Set(seen));
+      const line=calculateGroupPv(child.id,new Set(seen),underAbo||id==='self'||person.type==='ABO');
       target+=Number(line.target||0);
       actual+=Number(line.actual||0);
     });

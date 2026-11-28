@@ -32,3 +32,10 @@ No Supabase schema/auth/RLS/API behavior was changed: existing JSON serializatio
  v1.168: Both plan and actual use personal PV for incentive qualification. Plan respects counted statuses; actual ignores statuses. Direct ABO/downline PV is excluded from personal qualification. Performance gross-minus-distribution is unchanged.
 Official definitions: https://amway-jpn.zendesk.com/hc/ja/articles/11473160121492
 BSI: https://amway-jpn.zendesk.com/hc/ja/articles/41119215563796
+
+v1.169 supersedes earlier input assumptions (confirmed by user):
+- Plan: ABO target is own purchases only; customer and retail targets are separate. Aggregate once by sponsor. Personal qualification includes own + direct customer + retail plan.
+- Actual: ABO actual is the complete personal PV (self purchase + customer + retail). Customer/retail actual fields are detail for display and BSI, NEVER added again to ABO/group volume.
+- Group actual sums each ABO personal actual once. No status exclusion applies to actual.
+- BSI actual customer qualification still reads its own actual detail; ABO qualification reads the entered aggregate.
+- Stored values and shared JSON remain unchanged; only aggregation and input guidance changed.

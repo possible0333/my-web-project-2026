@@ -37,7 +37,8 @@
       if(cache.has(p.id)) return cache.get(p.id);
       visited.add(p.id);active.add(p.id);
       const kids=(children.get(p.id)||[]).map(child=>({p:child,result:visit(child)}));
-      const own=actual||countsForGroupPv(p)?pv(p):0;
+      // Actual ABO inputs already include customers/retail; their cards are detail only.
+      const own=actual?(p.id==='self'||p.type==='ABO'?pv(p):0):(countsForGroupPv(p)?pv(p):0);
       // Non-ABO purchases accrue to the nearest ABO; no customer bonus deduction.
       const branches=kids.flatMap(({p:child,result:r})=>child.type==='ABO'?[r]:r.branches);
       const local=own+kids.filter(k=>k.p.type!=='ABO').reduce((s,k)=>s+k.result.local,0);
@@ -61,10 +62,10 @@
     const tree=visit(ids.get('self'));
     if(visited.size!==ids.size) warnings.push('自分につながっていないメンバーは試算対象外です');
     // Personal PV includes direct Prime Customers, never an ABO downline's volume.
-    // Card values are incremental purchases, not already aggregated personal PV.
+    // Plan inputs are incremental; actual ABO inputs are aggregated personal PV.
     const countedPv=p=>(actual||countsForGroupPv(p))?pv(p):0;
-    const personalPv=p=>countedPv(p)+(p.type==='ABO'?(children.get(p.id)||[])
-      .filter(child=>child.type==='カスタマー').reduce((sum,child)=>sum+countedPv(child),0):0);
+    const personalPv=p=>countedPv(p)+(!actual&&p.type==='ABO'?(children.get(p.id)||[])
+      .filter(child=>['カスタマー','小売'].includes(child.type)).reduce((sum,child)=>sum+countedPv(child),0):0);
     const self=ids.get('self'),f=fields(self),own=personalPv(self);
     const bsiCount=(children.get('self')||[]).filter(p=>fields(p).bsiEligible&&(actual||p.status!=='next-month')&&personalPv(p)>=10000).length;
     const bsi=own>=10000?[0,2000,4000,9000,12000,15000,18000][Math.min(6,bsiCount)]:0;
