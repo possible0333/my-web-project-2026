@@ -38,3 +38,5 @@ create trigger stamp_skills before insert or update on public.business_map_skill
 revoke all on public.business_map_skills from anon;
 revoke all on public.business_map_skills from authenticated;
 grant select,insert,update on public.business_map_skills to authenticated;
+
+alter table public.business_map_skills add column economy smallint check (economy between 0 and 10), add column hair smallint check (hair between 0 and 10);

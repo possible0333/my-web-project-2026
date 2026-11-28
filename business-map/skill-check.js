@@ -1,11 +1,11 @@
 (function(){
   'use strict';
   const fields=[
-    ['marketing','マーケ'],['nat','NAT'],['supplements','サプリ'],['art','ART'],
-    ['gh','G&H'],['xs','XS'],['food','食品'],['detergent','洗剤'],
+    ['marketing','マーケ'],['economy','経済'],['supplements','サプリ'],['art','化粧品'],
+    ['hair','ﾍｱｹｱ'],['gh','G&H'],['xs','XS'],['food','食品'],['detergent','洗剤'],
     ['water','浄水器'],['air','空気'],['bath','バス浄'],['qcw','QCW']
   ];
-  const levels=['聞いたこともない','聞いたことはある','覚え中','喋ることはできる','人に教えられる','自信満々'];
+  const levels=['初めて聞く','名前は知っている','聞いたことがある','概要を理解している','基本を覚えている途中','資料を見ながら説明できる','自分の言葉で説明できる','基本的な質問に答えられる','人に教えられる','相手に合わせて教えられる','自信を持って教え、実践を支援できる'];
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const band=value=>Number.isInteger(value)&&value>=0&&value<=10?Math.floor(value/2):-1;
   let panel,connect,people=[],records=new Map(),loading=false,saving=false,editing=null;
@@ -14,7 +14,7 @@
     if(panel)return;
     panel=element;connect=getClient;
     panel.innerHTML=`<div class="skills-toolbar"><label>名前で検索<input type="search" id="skillsSearch" placeholder="名前を入力"></label><button type="button" class="btn" id="skillsReload">更新</button></div>
-      <div class="skills-legend">${levels.map((text,i)=>`<span class="skill-band-${i}"><b>${i*2}点</b> ${text}</span>`).join('')}<span>— 未採点</span></div>
+      <div class="skills-legend">${levels.map((text,i)=>`<span class="skill-band-${band(i)}"><b>${i}点</b> ${text}</span>`).join('')}<span>— 未採点</span></div>
       <p id="skillsState" role="status"></p><div class="skills-scroll" tabindex="0" aria-label="スキル一覧。横にスクロールできます"></div>
       <dialog id="skillsDialog"><form id="skillsForm"><h3 id="skillsPerson"></h3><p>0〜10点で採点してください。保存すると全員に共有されます。</p><div class="skills-inputs"></div><p id="skillsError" role="alert"></p><div class="skills-actions"><button type="button" class="btn" id="skillsCancel">キャンセル</button><button class="btn primary" id="skillsSave" type="submit">保存</button></div></form></dialog>`;
     panel.querySelector('#skillsSearch').addEventListener('input',render);
@@ -83,7 +83,7 @@
     panel.querySelector('#skillsError').textContent='';
     panel.querySelector('.skills-inputs').innerHTML=fields.map(([key,label])=>{
       const value=editing.original?.[key];
-      return `<label>${label}<select name="${key}"><option value="" ${value==null?'selected':''}>未採点</option>${Array.from({length:11},(_,n)=>`<option value="${n}" ${value===n?'selected':''}>${n}点${n%2===0?' '+levels[n/2]:''}</option>`).join('')}</select></label>`;
+      return `<label>${label}<select name="${key}"><option value="" ${value==null?'selected':''}>未採点</option>${Array.from({length:11},(_,n)=>`<option value="${n}" ${value===n?'selected':''}>${n}点 ${levels[n]}</option>`).join('')}</select></label>`;
     }).join('');
     panel.querySelector('dialog').showModal();
   }
