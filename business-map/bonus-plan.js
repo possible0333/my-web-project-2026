@@ -16,7 +16,9 @@
       spBonusEligible:p.spBonusEligible===true,otherMonthlyBonus:yen(number(p.otherMonthlyBonus))};
   }
   function bronze(previous,base){return previous>=12?0:base+Math.floor(previous/3)*5000;}
-  function calculate(state){
+  function calculate(state,basis='plan'){
+    const actual=basis==='actual';
+    const pv=p=>number(actual?p.actual:p.target);
     const people=[{...state.self,id:'self'},...(state.members||[])];
     const ids=new Map(),children=new Map(),warnings=[];
     for(const p of people){
@@ -35,7 +37,7 @@
       if(cache.has(p.id)) return cache.get(p.id);
       visited.add(p.id);active.add(p.id);
       const kids=(children.get(p.id)||[]).map(child=>({p:child,result:visit(child)}));
-      const own=countsForGroupPv(p)?number(p.target):0;
+      const own=actual||countsForGroupPv(p)?pv(p):0;
       // Non-ABO purchases accrue to the nearest ABO; no customer bonus deduction.
       const branches=kids.flatMap(({p:child,result:r})=>child.type==='ABO'?[r]:r.branches);
       const local=own+kids.filter(k=>k.p.type!=='ABO').reduce((s,k)=>s+k.result.local,0);
@@ -58,10 +60,10 @@
     }
     const tree=visit(ids.get('self'));
     if(visited.size!==ids.size) warnings.push('自分につながっていないメンバーは試算対象外です');
-    const self=ids.get('self'),f=fields(self),own=number(self.target);
-    const bsiCount=(children.get('self')||[]).filter(p=>fields(p).bsiEligible&&p.status!=='next-month'&&number(p.target)>=10000).length;
+    const self=ids.get('self'),f=fields(self),own=pv(self);
+    const bsiCount=(children.get('self')||[]).filter(p=>fields(p).bsiEligible&&(actual||p.status!=='next-month')&&pv(p)>=10000).length;
     const bsi=own>=10000?[0,2000,4000,9000,12000,15000,18000][Math.min(6,bsiCount)]:0;
-    const directAbos=(children.get('self')||[]).filter(p=>p.type==='ABO'&&p.status!=='next-month');
+    const directAbos=(children.get('self')||[]).filter(p=>p.type==='ABO'&&(actual||p.status!=='next-month'));
     const bronze9Legs=directAbos.filter(p=>cache.get(p.id)?.percent>=3).length;
     const bronze15Legs=directAbos.filter(p=>cache.get(p.id)?.percent>=6).length;
     const bronze9=tree.percent>=9&&own>=10000&&bronze9Legs>=3?bronze(f.bronze9Count,5000):0;

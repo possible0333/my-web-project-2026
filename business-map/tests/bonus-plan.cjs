@@ -81,5 +81,16 @@ assert.equal(saved.cardUpdatedAt,1700000000000);assert.equal(restored.self.cardU
 vm.runInContext(fs.readFileSync(require.resolve('../bonus-ui.js'),'utf8'),context);
 const html=context.BonusUI.panel({self:person('self',180000),members:[]});
 assert(html.includes('現在9％'));assert(!html.includes('<p'));assert(!html.includes('PV→BV'));
-assert.equal((html.match(/<b>/g)||[]).length,4);
+assert.equal((html.match(/<b>/g)||[]).length,8);
 console.log('Bonus boundaries, BSI, tax, differential, SP, persistence: passed');
+
+const dual={self:person('self',20000,'ABO',null,{actual:10000,status:'befriend'}),members:[person('a',200000,'ABO','self',{actual:90000,status:'next-month',bsiEligible:true}),person('b',10000,'カスタマー','self',{actual:10000,status:'appointment-open',bsiEligible:true})]};
+const actual=B.calculate(dual,'actual');
+const equivalent={self:{...dual.self,target:dual.self.actual,status:'ordered'},members:dual.members.map(p=>({...p,target:p.actual,status:'ordered'}))};
+assert.deepEqual(actual.items,B.calculate(equivalent).items);
+assert.equal(actual.total,110000);assert.equal(actual.percent,6);assert.equal(actual.bsiCount,2);
+assert.equal(actual.items.performance,Math.round((110000*.06-90000*.06)*1.446*1.1));
+assert.equal(B.calculate({self:person('self',200000),members:[]},'actual').totalIncome,0);
+const before=JSON.stringify(dual);B.calculate(dual,'actual');assert.equal(JSON.stringify(dual),before);
+assert(html.includes('data-bonus-basis="plan"'));assert(html.includes('data-bonus-basis="actual"'));
+console.log('Actual PV, status independence, branch distribution, BSI and plan isolation: passed');
