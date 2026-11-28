@@ -1,0 +1,128 @@
+(function(){
+  'use strict';
+  const fields=[
+    ['marketing','マーケ'],['nat','NAT'],['supplements','サプリ'],['art','ART'],
+    ['gh','G&H'],['xs','XS'],['food','食品'],['detergent','洗剤'],
+    ['water','浄水器'],['air','空気'],['bath','バス浄'],['qcw','QCW']
+  ];
+  const levels=['聞いたこともない','聞いたことはある','覚え中','喋ることはできる','人に教えられる','自信満々'];
+  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const band=value=>Number.isInteger(value)&&value>=0&&value<=10?Math.floor(value/2):-1;
+  let panel,connect,people=[],records=new Map(),loading=false,saving=false,editing=null;
+
+  function mount(element,getClient){
+    if(panel)return;
+    panel=element;connect=getClient;
+    panel.innerHTML=`<div class="skills-toolbar"><label>名前で検索<input type="search" id="skillsSearch" placeholder="名前を入力"></label><button type="button" class="btn" id="skillsReload">更新</button></div>
+      <div class="skills-legend">${levels.map((text,i)=>`<span class="skill-band-${i}"><b>${i*2}点</b> ${text}</span>`).join('')}<span>— 未採点</span></div>
+      <p id="skillsState" role="status"></p><div class="skills-scroll" tabindex="0" aria-label="スキル一覧。横にスクロールできます"></div>
+      <dialog id="skillsDialog"><form id="skillsForm"><h3 id="skillsPerson"></h3><p>0〜10点で採点してください。保存すると全員に共有されます。</p><div class="skills-inputs"></div><p id="skillsError" role="alert"></p><div class="skills-actions"><button type="button" class="btn" id="skillsCancel">キャンセル</button><button class="btn primary" id="skillsSave" type="submit">保存</button></div></form></dialog>`;
+    panel.querySelector('#skillsSearch').addEventListener('input',render);
+    panel.querySelector('#skillsReload').addEventListener('click',reload);
+    panel.querySelector('#skillsCancel').addEventListener('click',()=>{if(!saving)panel.querySelector('dialog').close();});
+    panel.querySelector('dialog').addEventListener('cancel',e=>{if(saving)e.preventDefault();});
+    panel.querySelector('#skillsForm').addEventListener('submit',save);
+    panel.querySelector('.skills-scroll').addEventListener('click',e=>{
+      const button=e.target.closest('[data-skill-edit]');
+      if(button)edit(button.dataset.skillEdit);
+    });
+  }
+
+  function setPeople(items){
+    people=items.filter(p=>p.id).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ja'));
+    if(panel&&!panel.hidden)reload();
+  }
+
+  function render(){
+    const query=panel.querySelector('#skillsSearch').value.trim().toLocaleLowerCase();
+    const filtered=people.filter(p=>String(p.name||'').toLocaleLowerCase().includes(query));
+    panel.querySelector('.skills-scroll').innerHTML=filtered.length?`<table class="skills-table"><thead><tr><th scope="col">名前</th>${fields.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${filtered.map(person=>{
+      const row=records.get(person.id)||{};
+      return `<tr><th scope="row"><span>${esc(person.name||'名前未設定')}</span><button type="button" class="btn" data-skill-edit="${esc(person.id)}" aria-label="${esc(person.name)}のスキルを修正">修正</button></th>${fields.map(([key,label])=>{
+        const value=row[key],level=band(value);
+        return `<td><span class="skill-score skill-band-${level}" aria-label="${label} ${level<0?'未採点':value+'点'}">${level<0?'—':value}</span></td>`;
+      }).join('')}</tr>`;
+    }).join('')}</tbody></table>`:'<p class="skills-empty">該当するアップロード済みマップがありません。</p>';
+  }
+
+  async function client(){
+    const session=await connect();
+    if(!session?.client)throw Error('共有サーバーに接続できません。接続を確認して更新してください。');
+    return session.client;
+  }
+
+  async function reload(){
+    if(loading||!panel)return;
+    loading=true;
+    panel.querySelector('#skillsReload').disabled=true;
+    panel.querySelector('#skillsState').textContent='スキルチェックを読み込み中…';
+    try{
+      const db=await client(),rows=[];
+      for(let offset=0;;offset+=500){
+        const result=await db.from('business_map_skills').select('*').order('user_id').range(offset,offset+499);
+        if(result.error)throw result.error;
+        rows.push(...result.data);
+        if(result.data.length<500)break;
+      }
+      records=new Map(rows.map(row=>[row.user_id,row]));
+      render();
+      panel.querySelector('#skillsState').textContent='誰でも「修正」から採点できます。表は横にスクロールできます。';
+    }catch(error){
+      panel.querySelector('#skillsState').textContent='読み込めませんでした：'+error.message;
+      panel.querySelector('.skills-scroll').replaceChildren();
+    }finally{
+      loading=false;panel.querySelector('#skillsReload').disabled=false;
+    }
+  }
+
+  function edit(id){
+    const person=people.find(p=>p.id===id);
+    if(!person||loading)return;
+    editing={id,original:records.get(id)};
+    panel.querySelector('#skillsPerson').textContent=person.name+'のスキルチェック';
+    panel.querySelector('#skillsError').textContent='';
+    panel.querySelector('.skills-inputs').innerHTML=fields.map(([key,label])=>{
+      const value=editing.original?.[key];
+      return `<label>${label}<select name="${key}"><option value="" ${value==null?'selected':''}>未採点</option>${Array.from({length:11},(_,n)=>`<option value="${n}" ${value===n?'selected':''}>${n}点${n%2===0?' '+levels[n/2]:''}</option>`).join('')}</select></label>`;
+    }).join('');
+    panel.querySelector('dialog').showModal();
+  }
+
+  async function save(event){
+    event.preventDefault();
+    if(saving||!editing)return;
+    saving=true;
+    const button=panel.querySelector('#skillsSave');
+    button.disabled=true;button.textContent='保存中…';
+    panel.querySelector('#skillsCancel').disabled=true;
+    panel.querySelector('#skillsError').textContent='';
+    try{
+      const values={};
+      for(const [key] of fields){
+        const raw=panel.querySelector(`select[name="${key}"]`).value;
+        const value=raw===''?null:Number(raw);
+        if(value!==null&&band(value)<0)throw Error('点数は0〜10の整数で入力してください。');
+        values[key]=value;
+      }
+      const db=await client();
+      const query=editing.original
+        ?db.from('business_map_skills').update(values).eq('user_id',editing.id).eq('revision',editing.original.revision)
+        :db.from('business_map_skills').insert({user_id:editing.id,...values});
+      const result=await query.select('*');
+      if(result.error?.code==='23505'||!result.error&&result.data?.length!==1){
+        throw Error('別の人が先に更新しました。キャンセルして一覧の「更新」後に、もう一度修正してください。');
+      }
+      if(result.error)throw result.error;
+      records.set(editing.id,result.data[0]);
+      panel.querySelector('dialog').close();
+      render();
+      panel.querySelector('#skillsState').textContent='保存しました。他の端末でも「更新」で確認できます。';
+    }catch(error){
+      panel.querySelector('#skillsError').textContent='保存できませんでした：'+error.message;
+    }finally{
+      saving=false;button.disabled=false;button.textContent='保存';
+      panel.querySelector('#skillsCancel').disabled=false;
+    }
+  }
+  window.SkillCheck={mount,setPeople,reload};
+})();

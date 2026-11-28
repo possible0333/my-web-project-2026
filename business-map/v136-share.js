@@ -491,7 +491,7 @@
     document.body.insertAdjacentHTML('beforeend',`
       <div class="v136-share-modal" id="v136GalleryModal"><div class="v136-share-sheet">
         <div class="v136-share-head"><div><div class="v136-share-title">みんなのマップ／スケジュール</div><div class="v136-share-sub">全員の最新マップと今月・来月の予定を確認</div></div><button class="btn ghost" data-v136-close="gallery">閉じる</button></div>
-        <div class="v136-share-body"><div id="v136GalleryNotice"></div><div class="v159-adminbar"><button class="btn" id="v159AdminBtn">🔒 管理者モード</button><span id="v159AdminState">通常モード</span></div><div class="v156-group-tabs"><button class="active" data-v156-gallery="maps">マップ一覧</button><button data-v156-gallery="schedule">みんなのスケジュール</button></div><div id="v136MapListPanel"><div class="v136-share-toolbar"><input class="v136-share-search" id="v136Search" placeholder="名前で検索"><button class="btn" id="v136Reload">更新</button><button class="btn" id="v136DownloadJson">全員JSON保存</button><button class="btn danger v136-delete-selected" id="v136DeleteSelected" disabled>選択削除（0）</button><span class="v136-share-state" id="v136GalleryState"></span></div><div class="v136-delete-guide">自分がアップロードしたマップのみ選択して削除できます。</div><div class="v136-map-grid" id="v136MapGrid"></div></div><div id="v156GroupSchedule" hidden></div></div>
+        <div class="v136-share-body"><div id="v136GalleryNotice"></div><div class="v159-adminbar"><button class="btn" id="v159AdminBtn">🔒 管理者モード</button><span id="v159AdminState">通常モード</span></div><div class="v156-group-tabs"><button class="active" data-v156-gallery="maps">マップ一覧</button><button data-v156-gallery="schedule">みんなのスケジュール</button><button data-v156-gallery="skills">スキルチェック</button></div><div id="v136MapListPanel"><div class="v136-share-toolbar"><input class="v136-share-search" id="v136Search" placeholder="名前で検索"><button class="btn" id="v136Reload">更新</button><button class="btn" id="v136DownloadJson">全員JSON保存</button><button class="btn danger v136-delete-selected" id="v136DeleteSelected" disabled>選択削除（0）</button><span class="v136-share-state" id="v136GalleryState"></span></div><div class="v136-delete-guide">自分がアップロードしたマップのみ選択して削除できます。</div><div class="v136-map-grid" id="v136MapGrid"></div></div><div id="v156GroupSchedule" hidden></div><div id="vSkillPanel" hidden></div></div>
       </div></div>
       <div class="v136-share-modal" id="v136UploadModal"><div class="v136-share-sheet" style="width:min(760px,100%)">
         <div class="v136-share-head"><div><div class="v136-share-title">すべてまとめてアップロード</div><div class="v136-share-sub">このブラウザのマップ・スケジュール・次回Bar動員を共有します。Barの備考は送信しません。</div></div><button class="btn ghost" data-v136-close="upload">閉じる</button></div>
@@ -623,7 +623,7 @@
       const result=await loadMaps(); currentMode=result.mode; currentItems=result.items;
       selectedIds.clear();
       $('#v136GalleryNotice').innerHTML=noticeHtml(result.mode);
-      renderCards(currentItems); window.v156RenderGroupSchedules?.(currentItems); stateEl.textContent=`${currentItems.length}件`;
+      renderCards(currentItems); window.SkillCheck?.setPeople(currentItems); window.v156RenderGroupSchedules?.(currentItems); stateEl.textContent=`${currentItems.length}件`;
     }catch(e){
       console.error(e);
       grid.innerHTML=`<div class="v136-empty" style="grid-column:1/-1">読み込みに失敗しました<br>${esc(e.message||e)}</div>`;
@@ -932,9 +932,10 @@
       const b=e.target.closest('[data-v156-gallery]'); if(!b)return;
       $('#v136GalleryModal').querySelectorAll('[data-v156-gallery]').forEach(x=>x.classList.toggle('active',x===b));
       const showSchedule=b.dataset.v156Gallery==='schedule';
-      $('#v136MapListPanel').hidden=showSchedule; $('#v156GroupSchedule').hidden=!showSchedule;
+      $('#v136MapListPanel').hidden=b.dataset.v156Gallery!=='maps'; $('#v156GroupSchedule').hidden=!showSchedule; $('#vSkillPanel').hidden=b.dataset.v156Gallery!=='skills'; if(b.dataset.v156Gallery==='skills')window.SkillCheck?.reload();
       if(showSchedule) window.v156RenderGroupSchedules?.(currentItems);
     });
+    window.SkillCheck?.mount($('#vSkillPanel'),initSupabase);
     bindViewerControls();
     window.businessMapOpenUpload=openUpload;
     if(new URLSearchParams(location.search).get('uploadFrom')==='bar'){
