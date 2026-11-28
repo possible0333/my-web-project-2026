@@ -36,10 +36,10 @@
     panel.innerHTML=`<div class="skills-toolbar"><label>名前で検索<input type="search" id="skillsSearch" placeholder="名前を入力"></label><button type="button" class="btn" id="skillsReload">更新</button></div>
       <p id="skillsState" role="status"></p><div class="skills-scroll" tabindex="0" aria-label="スキル一覧。横にスクロールできます"></div>
       <div class="skills-legend">${levels.map((text,i)=>`<span class="skill-band-${band(i)}"><b>${i}点</b> ${text}</span>`).join('')}<span>— 未採点</span></div>
-      <dialog id="skillsDialog"><form id="skillsForm"><h3 id="skillsPerson"></h3><p>0〜10点で採点してください。保存すると全員に共有されます。</p><div class="skills-inputs"></div><p id="skillsError" role="alert"></p><div class="skills-actions"><button type="button" class="btn" id="skillsCancel">キャンセル</button><button class="btn primary" id="skillsSave" type="submit">保存</button></div></form></dialog>`;
+      <dialog id="skillsDialog"><form id="skillsForm"><h3 id="skillsPerson"></h3><div class="skills-actions"><button type="button" class="btn" id="skillsCancelTop">キャンセル</button><button class="btn primary" id="skillsSaveTop" type="submit">保存</button></div><p>0〜10点で採点してください。保存すると全員に共有されます。</p><div class="skills-inputs"></div><p id="skillsError" role="alert"></p><div class="skills-actions"><button type="button" class="btn" id="skillsCancel">キャンセル</button><button class="btn primary" id="skillsSave" type="submit">保存</button></div></form></dialog>`;
     panel.querySelector('#skillsSearch').addEventListener('input',render);
     panel.querySelector('#skillsReload').addEventListener('click',reload);
-    panel.querySelector('#skillsCancel').addEventListener('click',()=>{if(!saving)panel.querySelector('dialog').close();});
+    panel.querySelectorAll('#skillsCancel,#skillsCancelTop').forEach(button=>button.addEventListener('click',()=>{if(!saving)panel.querySelector('dialog').close();}));
     panel.querySelector('dialog').addEventListener('cancel',e=>{if(saving)e.preventDefault();});
     panel.querySelector('#skillsForm').addEventListener('submit',save);
     panel.querySelector('.skills-scroll').addEventListener('click',e=>{
@@ -121,9 +121,9 @@
     event.preventDefault();
     if(saving||!editing)return;
     saving=true;
-    const button=panel.querySelector('#skillsSave');
-    button.disabled=true;button.textContent='保存中…';
-    panel.querySelector('#skillsCancel').disabled=true;
+    const buttons=panel.querySelectorAll('#skillsSave,#skillsSaveTop');
+    buttons.forEach(button=>{button.disabled=true;button.textContent='保存中…';});
+    panel.querySelectorAll('#skillsCancel,#skillsCancelTop').forEach(button=>button.disabled=true);
     panel.querySelector('#skillsError').textContent='';
     try{
       const values={};
@@ -149,8 +149,8 @@
     }catch(error){
       panel.querySelector('#skillsError').textContent='保存できませんでした：'+error.message;
     }finally{
-      saving=false;button.disabled=false;button.textContent='保存';
-      panel.querySelector('#skillsCancel').disabled=false;
+      saving=false;buttons.forEach(button=>{button.disabled=false;button.textContent='保存';});
+      panel.querySelectorAll('#skillsCancel,#skillsCancelTop').forEach(button=>button.disabled=false);
     }
   }
   async function backup(){
