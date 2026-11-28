@@ -153,5 +153,34 @@
       panel.querySelector('#skillsCancel').disabled=false;
     }
   }
-  window.SkillCheck={mount,setPeople,reload};
+  async function backup(){
+    const db=await client(),maps=[],scores=[];
+    for(let offset=0;;offset+=500){
+      const result=await db.from('business_maps').select('user_id,name')
+        .or('map_data->>schema.neq.bar-events-upload-v1,map_data->>schema.is.null')
+        .order('user_id').range(offset,offset+499);
+      if(result.error)throw result.error;
+      maps.push(...result.data);
+      if(result.data.length<500)break;
+    }
+    for(let offset=0;;offset+=500){
+      const result=await db.from('business_map_skills').select('user_id,updated_at,'+fields.map(([key])=>key).join(','))
+        .order('user_id').range(offset,offset+499);
+      if(result.error)throw result.error;
+      scores.push(...result.data);
+      if(result.data.length<500)break;
+    }
+    const byId=new Map(scores.map(row=>[row.user_id,row]));
+    return {
+      schema:'business-map-skills-backup-v1',exportedAt:new Date().toISOString(),
+      fields:fields.map(([key,label])=>({key,label})),
+      levels:levels.map((label,score)=>({score,label})),
+      people:maps.map(person=>{
+        const row=byId.get(person.user_id)||{};
+        return {userId:person.user_id,name:person.name,updatedAt:row.updated_at||null,
+          scores:Object.fromEntries(fields.map(([key])=>[key,band(row[key])>=0?row[key]:null]))};
+      })
+    };
+  }
+  window.SkillCheck={mount,setPeople,reload,backup};
 })();

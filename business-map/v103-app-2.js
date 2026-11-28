@@ -160,7 +160,22 @@ function deleteCurrent(){
   closeModal(); render();
 }
 async function exportJSON(){
-  const payload={...state,scheduleData:typeof window.v156BuildScheduleData==='function'?window.v156BuildScheduleData():undefined};
+  const button=$('jsonExportBtn');
+  if(button.disabled)return;
+  button.disabled=true;
+  const originalLabel=button.textContent;
+  button.textContent='スキル取得中…';
+  let skillCheck;
+  try{
+    if(!window.SkillCheck?.backup)throw Error('スキルチェック機能を読み込めません');
+    skillCheck=await window.SkillCheck.backup();
+  }catch(error){
+    if(!confirm('スキルチェックを取得できませんでした。'+error.message+'\nスキル情報を含めず、マップとスケジュールのみ保存しますか？'))return;
+    skillCheck={schema:'business-map-skills-backup-v1',status:'unavailable'};
+  }finally{
+    button.disabled=false;button.textContent=originalLabel;
+  }
+  const payload={...state,skillCheck,scheduleData:typeof window.v156BuildScheduleData==='function'?window.v156BuildScheduleData():undefined};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   const filename=`business_map_${VERSION}.json`;
   const file=new File([blob],filename,{type:'application/json'});
