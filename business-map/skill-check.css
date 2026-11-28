@@ -31,3 +31,7 @@
 .skills-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 #skillsError{color:#b42335}
 @media(max-width:480px){.skills-inputs{grid-template-columns:1fr}#skillsDialog{padding:16px}.skills-table tr>th:first-child{min-width:105px;width:105px}.v156-group-tabs button{font-size:12px}}
+
+.skills-sort{display:flex;gap:4px;justify-content:center}.skills-sort button{min-width:32px;min-height:36px;border:1px solid #bdcde0;border-radius:6px;background:#fff;color:#426181;cursor:pointer;font-size:12px}.skills-sort button[aria-pressed=true]{background:#175cbd;color:white;border-color:#175cbd}.skills-sort button:focus-visible{outline:2px solid #123d71;outline-offset:2px}
+
+#vSkillPanel .skills-legend{margin-top:16px}
