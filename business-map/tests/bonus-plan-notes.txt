@@ -39,3 +39,6 @@ v1.169 supersedes earlier input assumptions (confirmed by user):
 - Group actual sums each ABO personal actual once. No status exclusion applies to actual.
 - BSI actual customer qualification still reads its own actual detail; ABO qualification reads the entered aggregate.
 - Stored values and shared JSON remain unchanged; only aggregation and input guidance changed.
+
+v1.170 supersedes v1.169 after user correction:
+Plan AND actual now store each person's own purchases separately. Both aggregate customer/retail cards once into the sponsor and group. Actual ignores statuses; plan retains the configured status filter. Personal PV for both bases includes own + direct customers + retail. Existing entered numbers are not automatically rewritten: users must enter own-only values when previously entering aggregate actual totals.

@@ -81,13 +81,13 @@ function groupPvFor(id){
   const nodes = [getPerson(id), ...descendants(id)].filter(Boolean).filter(isGroupEligible);
   return {
     target: nodes.reduce((s,x)=>s+Number(x.target||0),0),
-    actual: nodes.filter(x=>x.id===id||x.type==='ABO').reduce((s,x)=>s+Number(x.actual||0),0)
+    actual: nodes.reduce((s,x)=>s+Number(x.actual||0),0)
   };
 }
 function teamSummary(){
   const all = allPeople();
   const teamTarget = all.reduce((s,x)=>s+Number(x.target||0),0);
-  const teamActual = all.filter(x=>x.id==='self'||x.type==='ABO').reduce((s,x)=>s+Number(x.actual||0),0);
+  const teamActual = all.reduce((s,x)=>s+Number(x.actual||0),0);
   const peopleCount = all.length;
   const typeCount = {ABO:0,'カスタマー':0,'プロスペ':0,'小売':0};
   const statusCount = Object.fromEntries(STATUS_OPTIONS.map(s=>[s.id,0]));
