@@ -143,7 +143,7 @@ assert.equal(groupContext.window.testGroupPv('abo').actual,100000);
 assert.equal(groupContext.window.testGroupPv('customer').actual,20000);
 console.log('Incremental actual and plan: group PV, rates, distribution and BSI passed');
 
-for(const status of ['befriend','appointment-open','next-month']){
+for(const status of ['befriend','appointment-open','next-month','prospecting']){
   const cards=['ABO','プロスペ','小売','カスタマー'].map((type,i)=>person('t'+i,10000,type,'self',{status,actual:10000}));
   const sample={self:person('self',0),members:cards};
   assert.equal(B.calculate(sample).total,30000);
@@ -158,7 +158,14 @@ groupContext.getPerson=id=>id==='self'?nestedPlan.self:nestedPlan.members.find(p
 assert.equal(groupContext.window.testGroupPv('front').target,30000);
 assert.equal(groupContext.window.testGroupPv('self').target,90000);
 assert.equal(B.calculate(nestedPlan).total,90000);
-for(const status of ['ordered','forecast','appointment-set','prospecting','custom']){
+nestedPlan.members[1].status='prospecting';
+nestedPlan.members[1].actual=97890;
+assert.equal(groupContext.window.testGroupPv('front').target,30000);
+assert.equal(groupContext.window.testGroupPv('self').target,90000);
+assert.equal(B.calculate(nestedPlan).total,90000);
+assert.equal(groupContext.window.testGroupPv('self').actual,97890);
+assert.equal(B.calculate(nestedPlan,'actual').total,97890);
+for(const status of ['ordered','forecast','appointment-set','custom']){
   nestedPlan.members[1].status=status;
   assert.equal(groupContext.window.testGroupPv('front').target,127890);
   assert.equal(B.calculate(nestedPlan).total,187890);
