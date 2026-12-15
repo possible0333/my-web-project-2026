@@ -9,7 +9,8 @@
   const rate=pv=>pv>=1500000?21:pv>=1000000?18:pv>=600000?15:pv>=360000?12:pv>=180000?9:pv>=90000?6:pv>=30000?3:0;
   const eligibleType=p=>p?.type==='ABO'||p?.type==='カスタマー';
   const pvStatuses=new Set(['ordered','forecast','appointment-set','prospecting','custom']);
-  const countsForGroupPv=p=>pvStatuses.has(p?.status);
+  const unconditionalTypes=new Set(['ABO','プロスペ','小売']);
+  const countsForGroupPv=p=>unconditionalTypes.has(p?.type)||pvStatuses.has(p?.status);
   function fields(p={}){
     return {bsiEligible:p.bsiEligible===true&&eligibleType(p),bronze9Count:count(p.bronze9Count),bronze15Count:count(p.bronze15Count),
       repeatOrderEligible:p.repeatOrderEligible===true,repeatOrderMonth:count(p.repeatOrderMonth),
@@ -67,9 +68,9 @@
     const personalPv=p=>countedPv(p)+(p.type==='ABO'?(children.get(p.id)||[])
       .filter(child=>['カスタマー','小売'].includes(child.type)).reduce((sum,child)=>sum+countedPv(child),0):0);
     const self=ids.get('self'),f=fields(self),own=personalPv(self);
-    const bsiCount=(children.get('self')||[]).filter(p=>fields(p).bsiEligible&&(actual||p.status!=='next-month')&&personalPv(p)>=10000).length;
+    const bsiCount=(children.get('self')||[]).filter(p=>fields(p).bsiEligible&&personalPv(p)>=10000).length;
     const bsi=own>=10000?[0,2000,4000,9000,12000,15000,18000][Math.min(6,bsiCount)]:0;
-    const directAbos=(children.get('self')||[]).filter(p=>p.type==='ABO'&&(actual||p.status!=='next-month'));
+    const directAbos=(children.get('self')||[]).filter(p=>p.type==='ABO');
     const bronze9Legs=directAbos.filter(p=>cache.get(p.id)?.percent>=3).length;
     const bronze15Legs=directAbos.filter(p=>cache.get(p.id)?.percent>=6).length;
     const bronze9=tree.percent>=9&&own>=10000&&bronze9Legs>=3?bronze(f.bronze9Count,5000):0;

@@ -19,7 +19,7 @@ assert.equal(run({target:300000},[person('a',100000),person('b',100000),person('
 assert.equal(run({target:300000},[person('a',100000),person('b',100000),person('c',100000,'カスタマー')]).items.bronze9,0);
 assert.equal(run({target:300000},[person('a',100000),person('b',100000,'ABO','a'),person('c',100000,'ABO','a')]).items.bronze9,0);
 assert.equal(run({target:9999},[person('a',200000),person('b',200000),person('c',200000)]).items.bronze15,0);
-assert.equal(run({target:600000},[person('a',100000),person('b',100000),person('c',100000,'ABO','self',{status:'next-month'})]).items.bronze9,0);
+assert.equal(run({target:600000},[person('a',100000),person('b',100000),person('c',100000,'ABO','self',{status:'next-month'})]).items.bronze9,5000);
 assert.equal(run({target:10000},[person('a',0),person('a1',200000,'ABO','a'),person('b',200000),person('c',200000)]).items.bronze15,30000);
 // FY2027 BSI table, tax-inclusive; direct sponsorship and personal PV only.
 for(let n=0;n<=8;n++)assert.equal(run({},Array.from({length:n},(_,i)=>person('p'+i,10000,i%2?'カスタマー':'ABO','self',{bsiEligible:true}))).items.bsi,[0,2000,4000,9000,12000,15000,18000][Math.min(n,6)]);
@@ -142,3 +142,19 @@ assert.equal(groupContext.window.testGroupPv('self').target,160000);
 assert.equal(groupContext.window.testGroupPv('abo').actual,100000);
 assert.equal(groupContext.window.testGroupPv('customer').actual,20000);
 console.log('Incremental actual and plan: group PV, rates, distribution and BSI passed');
+
+for(const status of ['befriend','appointment-open','next-month']){
+  const cards=['ABO','プロスペ','小売','カスタマー'].map((type,i)=>person('t'+i,10000,type,'self',{status,actual:10000}));
+  const sample={self:person('self',0),members:cards};
+  assert.equal(B.calculate(sample).total,30000);
+  assert.equal(B.calculate(sample,'actual').total,40000);
+}
+const nestedPlan={self:person('self',0),members:[
+  person('front',30000),person('second',97890,'プロスペ','front',{status:'appointment-open'}),
+  person('other',30000,'ABO','self',{status:'prospecting'}),person('guest',30000,'プロスペ','self',{status:'appointment-set'})
+]};
+groupContext.state=nestedPlan;
+groupContext.getPerson=id=>id==='self'?nestedPlan.self:nestedPlan.members.find(p=>p.id===id);
+assert.equal(groupContext.window.testGroupPv('front').target,127890);
+assert.equal(groupContext.window.testGroupPv('self').target,187890);
+assert.equal(B.calculate(nestedPlan).total,187890);
