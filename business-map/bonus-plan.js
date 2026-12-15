@@ -9,7 +9,7 @@
   const rate=pv=>pv>=1500000?21:pv>=1000000?18:pv>=600000?15:pv>=360000?12:pv>=180000?9:pv>=90000?6:pv>=30000?3:0;
   const eligibleType=p=>p?.type==='ABO'||p?.type==='カスタマー';
   const pvStatuses=new Set(['ordered','forecast','appointment-set','prospecting','custom']);
-  const unconditionalTypes=new Set(['ABO','プロスペ','小売']);
+  const unconditionalTypes=new Set(['ABO','カスタマー','小売']);
   const countsForGroupPv=p=>unconditionalTypes.has(p?.type)||pvStatuses.has(p?.status);
   function fields(p={}){
     return {bsiEligible:p.bsiEligible===true&&eligibleType(p),bronze9Count:count(p.bronze9Count),bronze15Count:count(p.bronze15Count),

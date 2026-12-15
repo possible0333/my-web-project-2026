@@ -25,7 +25,7 @@ assert.equal(run({target:10000},[person('a',0),person('a1',200000,'ABO','a'),per
 for(let n=0;n<=8;n++)assert.equal(run({},Array.from({length:n},(_,i)=>person('p'+i,10000,i%2?'カスタマー':'ABO','self',{bsiEligible:true}))).items.bsi,[0,2000,4000,9000,12000,15000,18000][Math.min(n,6)]);
 assert.equal(run({target:9999},[person('p',10000,'ABO','self',{bsiEligible:true})]).items.bsi,0);
 assert.equal(run({},[person('a',0),person('b',10000,'ABO','a',{bsiEligible:true})]).items.bsi,0);
-assert.equal(run({},[person('a',9999,'ABO','self',{bsiEligible:true}),person('b',10000,'プロスペ','self',{bsiEligible:true}),person('c',10000,'カスタマー','self',{bsiEligible:true,status:'next-month'})]).items.bsi,0);
+assert.equal(run({},[person('a',9999,'ABO','self',{bsiEligible:true}),person('b',10000,'プロスペ','self',{bsiEligible:true}),person('c',10000,'カスタマー','self',{bsiEligible:true,status:'next-month'})]).items.bsi,2000);
 // Contract bronze example: 180k group, 140k at 3%; actual 1.446*1.1 (not rounded 1.59).
 const example=run({target:30000},[person('a',60000),person('b',50000),person('c',30000),person('d',10000,'カスタマー','self',{bsiEligible:true})]);
 assert.equal(example.items.performance,19087);
@@ -110,7 +110,7 @@ const bronzeCustomers={self:person('self',0),members:[person('c',10000,'カス�
 assert.equal(B.calculate(bronzeCustomers).items.bronze9,5000);
 assert.equal(B.calculate(bronzeCustomers).items.bronze15,30000);
 const inactive=JSON.parse(JSON.stringify(personalState));inactive.members[0].status='befriend';
-assert.equal(B.calculate(inactive).items.bsi,0);
+assert.equal(B.calculate(inactive).items.bsi,4000);
 assert.equal(B.calculate(inactive,'actual').items.bsi,4000);
 const noCustomer=JSON.parse(JSON.stringify(personalState));noCustomer.members[0].type='プロスペ';
 assert.equal(B.calculate(noCustomer).personalPv,0);
@@ -155,6 +155,16 @@ const nestedPlan={self:person('self',0),members:[
 ]};
 groupContext.state=nestedPlan;
 groupContext.getPerson=id=>id==='self'?nestedPlan.self:nestedPlan.members.find(p=>p.id===id);
+assert.equal(groupContext.window.testGroupPv('front').target,30000);
+assert.equal(groupContext.window.testGroupPv('self').target,90000);
+assert.equal(B.calculate(nestedPlan).total,90000);
+for(const status of ['ordered','forecast','appointment-set','prospecting','custom']){
+  nestedPlan.members[1].status=status;
+  assert.equal(groupContext.window.testGroupPv('front').target,127890);
+  assert.equal(B.calculate(nestedPlan).total,187890);
+}
+nestedPlan.members[1].type='カスタマー';
+nestedPlan.members[1].status='appointment-open';
 assert.equal(groupContext.window.testGroupPv('front').target,127890);
 assert.equal(groupContext.window.testGroupPv('self').target,187890);
 assert.equal(B.calculate(nestedPlan).total,187890);
