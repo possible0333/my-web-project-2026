@@ -4,8 +4,6 @@
 .seat-info span{background:#fff;border:1px solid #dfd7cc;border-radius:6px;padding:2px 7px;font-size:12px}
 .seat-edit select{flex:1 1 120px}.seat-edit input{flex:2 1 150px}.seat-edit>*{min-width:0}
 #seatMap{margin:22px 0 12px;border-top:1px solid #eddacb;color:#402f25}
-.seat-tabs{display:flex;gap:6px}.seat-tabs button{flex:1;padding:6px;min-width:0;font-weight:bold}
-.seat-tabs button[aria-pressed=true]{background:#b94107;color:white;border-color:#b94107}
 .seat-count{font-size:13px;font-weight:600}.seat-scroll{overflow:auto;border:1px solid #e4dcd4;border-radius:14px}
 .floor{display:grid;min-width:670px;grid-template-columns:22fr 5fr 20fr 7fr 5fr 13fr 2fr 14fr 8fr;grid-template-rows:minmax(120px,auto) minmax(120px,auto) minmax(46px,auto) minmax(105px,auto);gap:10px 0;padding:18px;background:#fcfaf7}
 .desk{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;border:1px solid #d7c5af;background:white;padding:9px 4px;min-width:0;text-align:center;box-shadow:0 3px 5px #63370a0a;font-size:13px}
@@ -19,3 +17,7 @@
 .seat-wait{justify-content:flex-start;align-items:center;margin:12px 0;font-size:12px}
 @media(max-width:720px){.seat-scroll:before{content:'左右にスクロールして全体を確認';display:block;position:sticky;left:0;text-align:center;color:#866448;padding:6px;font-size:11px}.seat-edit>*{padding:6px}.seat-edit select{flex-basis:110px}.seat-edit input{flex-basis:120px}}
 @media(min-width:760px){.compact-participants td:has(.seat-info) .attendee-line{display:inline-flex;width:42%}.compact-participants td .seat-info{display:inline-flex;width:56%;vertical-align:top;margin:0}}
+
+.bar-crew{grid-area:1/2/3/4;margin:0 32% 0 7%;align-self:center;display:grid;gap:8px;padding:10px 6px;background:#fff4e5;border:1px solid #efc58f;border-radius:12px;text-align:center;color:#943707;font-size:13px;min-width:0}
+.bar-crew section{display:grid;justify-items:center;gap:4px;min-width:0;padding:8px 3px;background:#fff;border-radius:8px}
+.bar-crew b{font-size:12px}.bar-crew small{color:#816858}.bar-crew .seat-name{min-width:0}

@@ -21,7 +21,7 @@ begin
     or jsonb_typeof(item.value) is distinct from 'object'
     or jsonb_typeof(item.value->'task') is distinct from 'string' or length(item.value->>'task')>80
     or jsonb_typeof(item.value->'seat') is distinct from 'string'
-    or (item.value->>'seat'<>'' and not (caps ? (item.value->>'seat')))
+    or (item.value->>'seat' not in ('','kitchen','drinks') and not (caps ? (item.value->>'seat')))
     or (item.value->>'seat'='white' and item.value->'confirmed' is distinct from 'true'::jsonb)
     or coalesce(item.value->>'slot','') not in ('A','B','C','D','unset')
     or item.value - array['seat','task','slot','confirmed']::text[] <> '{}'::jsonb then
