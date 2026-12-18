@@ -21,3 +21,7 @@
 .bar-crew{grid-area:1/2/3/4;margin:0 32% 0 7%;align-self:center;display:grid;gap:8px;padding:10px 6px;background:#fff4e5;border:1px solid #efc58f;border-radius:12px;text-align:center;color:#943707;font-size:13px;min-width:0}
 .bar-crew section{display:grid;justify-items:center;gap:4px;min-width:0;padding:8px 3px;background:#fff;border-radius:8px}
 .bar-crew b{font-size:12px}.bar-crew small{color:#816858}.bar-crew .seat-name{min-width:0}
+
+.attendee-line .staff-picker{width:auto;max-width:46%;margin:0 0 0 auto;padding:6px 4px;min-height:40px;font-size:13px;color:#883910;border-color:#efb77b;flex-shrink:0}
+.attendee-line:has(.staff-picker){align-items:center;gap:5px}
+.bar-crew{gap:5px;padding:7px 4px}.bar-crew section{padding:5px 2px}
