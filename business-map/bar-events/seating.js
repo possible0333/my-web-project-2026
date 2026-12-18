@@ -27,7 +27,7 @@ window.createBarSeating=function({esc,labels,admin,password,render}){
   if(!admin()&&draft)reset();
   people=confirmed.filter(valid);
   if(lastFilter!==filter){lastFilter=filter;selected=filter==='all'?slotOf(people.slice().sort((a,b)=>slotOf(a).localeCompare(slotOf(b)))[0]||{slots:['A']}):filter;}
-  controls.innerHTML=(admin()&&ready?(draft?'<button data-seat-save class="primary">配置・担当を保存</button><button data-seat-cancel>キャンセル</button>':'<button data-seat-edit>配置・担当を編集</button>'):'')+'<span role="status">'+esc(notice||(!ready&&date?'配置を読み込み中…':draft?'保存すると全員に共有されます。':''))+'</span>';
+  controls.innerHTML=(admin()&&ready&&people.length?(draft?'<button data-seat-save class="primary">配置・担当を保存</button><button data-seat-cancel>キャンセル</button>':'<button data-seat-edit>配置・担当を編集</button>'):'')+'<span role="status">'+esc(notice||(!ready&&date?'配置を読み込み中…':draft?'保存すると全員に共有されます。':''))+'</span>';
   controls.classList.toggle('editing',!!draft);
   draw();
  }
@@ -55,7 +55,7 @@ window.createBarSeating=function({esc,labels,admin,password,render}){
   draft[e.id]={seat,task:box.querySelector('input').value,slot:slotOf(e),confirmed:seat==='white'};
  });
  controls.onclick=async ev=>{
-  if(!admin()||!ready||saving)return;
+  if(!admin()||!ready||saving||!people.length)return;
   if(ev.target.hasAttribute('data-seat-edit')){token++;draft={...plan};notice='';render();return;}
   if(ev.target.hasAttribute('data-seat-cancel')){reset();render();load();return;}
   if(!ev.target.hasAttribute('data-seat-save')||!draft)return;
