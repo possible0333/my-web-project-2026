@@ -77,7 +77,6 @@ window.createBarSeating=function({esc,labels,admin,password,render}){
   const box=ev.target.closest('.seat-edit');if(!box)return;
   const e=people.find(x=>x.id===box.dataset.id);if(!e)return;
   const select=box.querySelector('select'),old=value(e,draft),seat=ev.target===select?select.value:old.seat;
-  if(seat!==old.seat&&seat==='white'&&!confirm('白長テは女子専用です。'+e.name+'さんをこの席に配置してよいですか？')){select.value=old.seat;return;}
   draft[e.id]={...old,seat,task:box.querySelector('input').value,slot:slotOf(e),confirmed:seat==='white'};
  });
  controls.onclick=async ev=>{
