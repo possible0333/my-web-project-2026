@@ -1,5 +1,5 @@
 (function(){
-  const version='v1.178';
+  const version='v1.179';
   window.BUSINESS_MAP_CONFIG=Object.freeze({
     ...(window.BUSINESS_MAP_CONFIG||{}),
     version,

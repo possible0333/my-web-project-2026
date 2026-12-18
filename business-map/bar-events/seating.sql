@@ -20,14 +20,15 @@ begin
    if left(item.key,11)<>p_date::text||':' or length(item.key)>300
     or jsonb_typeof(item.value) is distinct from 'object'
     or jsonb_typeof(item.value->'task') is distinct from 'string' or length(item.value->>'task')>80
+    or (item.value ? 'role' and (jsonb_typeof(item.value->'role')<>'string' or item.value->>'role' not in ('','kitchen','drinks','kitchen1','drinks1','kitchen2','drinks2')))
     or jsonb_typeof(item.value->'seat') is distinct from 'string'
     or (item.value->>'seat' not in ('','kitchen','drinks','kitchen1','drinks1','kitchen2','drinks2') and not (caps ? (item.value->>'seat')))
     or (item.value->>'seat'='white' and item.value->'confirmed' is distinct from 'true'::jsonb)
     or coalesce(item.value->>'slot','') not in ('A','B','C','D','unset')
-    or item.value - array['seat','task','slot','confirmed']::text[] <> '{}'::jsonb then
+    or item.value - array['seat','task','slot','confirmed','role']::text[] <> '{}'::jsonb then
      raise exception '配置または担当を確認してください';
    end if;
-   if item.value->>'seat' in ('kitchen','drinks','kitchen1','drinks1','kitchen2','drinks2') and not exists (
+   if (coalesce(item.value->>'role','')<>'' or item.value->>'seat' in ('kitchen','drinks','kitchen1','drinks1','kitchen2','drinks2')) and not exists (
     select 1 from public.business_maps m
     cross join lateral jsonb_array_elements(m.schedule_data->'barEvents'->'events') ev
     cross join lateral jsonb_array_elements(ev->'entries') en
@@ -38,7 +39,7 @@ begin
       and coalesce(o.patch->>'kind',en->>'kind')='member'
    ) then raise exception 'スタッフは登録済みのメンバーから選んでください';end if;
  end loop;
- if exists(select 1 from jsonb_each(p_plan) group by case when value->>'slot' in ('A','B') then 'AB' when value->>'slot' in ('C','D') then 'CD' else 'unset' end,value->>'seat' having count(*)>(caps->>(value->>'seat'))::int) then raise exception 'テーブルの定員を超えています'; end if;
+ if exists(select 1 from jsonb_each(p_plan) group by case when value->>'role' in ('kitchen1','drinks1') then 'CD' when value->>'role' in ('kitchen2','drinks2') then 'AB' when value->>'slot' in ('A','B') then 'AB' when value->>'slot' in ('C','D') then 'CD' else 'unset' end,value->>'seat' having count(*)>(caps->>(value->>'seat'))::int) then raise exception 'テーブルの定員を超えています'; end if;
  if p_revision=0 then
    insert into public.bar_seating(event_date,plan) values(p_date,p_plan) on conflict do nothing returning revision into n;
  else
