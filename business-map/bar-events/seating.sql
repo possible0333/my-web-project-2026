@@ -28,7 +28,7 @@ begin
      raise exception '配置または担当を確認してください';
    end if;
  end loop;
- if exists(select 1 from jsonb_each(p_plan) group by value->>'slot',value->>'seat' having count(*)>(caps->>(value->>'seat'))::int) then raise exception 'テーブルの定員を超えています'; end if;
+ if exists(select 1 from jsonb_each(p_plan) group by case when value->>'slot' in ('A','B') then 'AB' when value->>'slot' in ('C','D') then 'CD' else 'unset' end,value->>'seat' having count(*)>(caps->>(value->>'seat'))::int) then raise exception 'テーブルの定員を超えています'; end if;
  if p_revision=0 then
    insert into public.bar_seating(event_date,plan) values(p_date,p_plan) on conflict do nothing returning revision into n;
  else

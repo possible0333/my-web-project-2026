@@ -55,10 +55,10 @@
    const kind=$('viewKind').value,slot=$('viewSlot').value,filtered=!!query||kind!=='all'||slot!=='all';
    seating?.sync(event,confirmed,slot);
    const shown=adminActive()?[...data.entries,...($('barShowDeleted').checked?deletedEntries:[])].filter(e=>e.eventId===event?.id):confirmed;
-   const rows=shown.filter(e=>[e.name,e.sponsor].some(v=>String(v||'').toLocaleLowerCase('ja-JP').includes(query))&&(kind==='all'||e.kind===kind)&&(slot==='all'||(slot==='unset'?!e.slots?.length:e.slots?.includes(slot)))).sort((a,b)=>Number(!sponsor(a))-Number(!sponsor(b))||collator.compare(sponsor(a),sponsor(b))||collator.compare(String(a.name),String(b.name)));
+   const rows=shown.filter(e=>[e.name,e.sponsor].some(v=>String(v||'').toLocaleLowerCase('ja-JP').includes(query))&&(kind==='all'||e.kind===kind)&&(slot==='all'||(slot==='unset'?!e.slots?.length:(slot==='AB'||slot==='CD'?e.slots?.some(s=>slot.includes(s)):e.slots?.includes(slot))))).sort((a,b)=>Number(!sponsor(a))-Number(!sponsor(b))||collator.compare(sponsor(a),sponsor(b))||collator.compare(String(a.name),String(b.name)));
    const attending=confirmed.filter(e=>!e.cancelled).length,cancelled=confirmed.filter(e=>e.cancelled).length;
    $('viewCount').textContent=adminActive()?`登録者 ${rows.length}人`:filtered?`${rows.length}人／確定${attending}人`:`参加確定 ${attending}人${cancelled?' ／ 当キャン '+cancelled+'人':''}`;
-   const sectionKeys=slot==='all'?['A','B','C','D','unset']:[slot];
+   const sectionKeys=slot==='all'?['A','B','C','D','unset']:slot==='AB'||slot==='CD'?[...slot]:[slot];
    $('viewRows').innerHTML=sectionKeys.map(key=>{
     const people=rows.filter(e=>key==='unset'?!e.slots?.length:e.slots?.includes(key)).sort((a,b)=>collator.compare(String(a.name),String(b.name)));
     if(!people.length)return '';
