@@ -12,6 +12,7 @@
  const sponsor=e=>String(e.sponsor||'').trim();
  $('cloudSummary').insertAdjacentHTML('beforebegin','<div class="bar-admin-toolbar"><button id="barAdminToggle">🔒 管理者モード</button><span id="barAdminState" class="muted">通常モード</span><label id="barDeletedWrap" hidden><input id="barShowDeleted" type="checkbox">削除済みも表示</label></div>');
  document.body.insertAdjacentHTML('beforeend','<dialog id="barAdminDialog"><form id="barAdminForm"><div class="row"><h2 id="barAdminTitle" class="grow"></h2><button id="barAdminClose" type="button">閉じる</button></div><div id="barAdminFields"></div><p id="barAdminError" role="alert"></p><button id="barAdminSave" class="primary" type="submit">保存</button></form></dialog>');
+ const seating=$('seatMap')?createBarSeating({esc,labels,admin:adminActive,password:()=>adminPassword,render}):null;
  function adminUi(){
   if(!adminActive()){adminPassword='';adminUntil=0;}
   $('barAdminToggle').textContent=adminActive()?'🔓 管理者モードを終了':'🔒 管理者モード';
@@ -52,6 +53,7 @@
    const confirmed=event?data.entries.filter(e=>e.eventId===event.id&&(e.status==='yes'||e.cancelled)&&String(e.name||'').trim()):[];
    const query=$('viewSearch').value.trim().toLocaleLowerCase('ja-JP');
    const kind=$('viewKind').value,slot=$('viewSlot').value,filtered=!!query||kind!=='all'||slot!=='all';
+   seating?.sync(event,confirmed,slot);
    const shown=adminActive()?[...data.entries,...($('barShowDeleted').checked?deletedEntries:[])].filter(e=>e.eventId===event?.id):confirmed;
    const rows=shown.filter(e=>[e.name,e.sponsor].some(v=>String(v||'').toLocaleLowerCase('ja-JP').includes(query))&&(kind==='all'||e.kind===kind)&&(slot==='all'||(slot==='unset'?!e.slots?.length:e.slots?.includes(slot)))).sort((a,b)=>Number(!sponsor(a))-Number(!sponsor(b))||collator.compare(sponsor(a),sponsor(b))||collator.compare(String(a.name),String(b.name)));
    const attending=confirmed.filter(e=>!e.cancelled).length,cancelled=confirmed.filter(e=>e.cancelled).length;
@@ -62,7 +64,7 @@
     if(!people.length)return '';
     return `<section class="time-group" data-time="${key}"><h3 class="slot-${key}"><span>${key==='unset'?'時間未定':labels[key]}</span><span class="sponsor-count">${people.filter(e=>!e.cancelled).length}人${people.some(e=>e.cancelled)?' ／ 当キャン '+people.filter(e=>e.cancelled).length+'人':''}</span></h3><table class="participant-table compact-participants"><tbody>${people.map(e=>{
      const prospect=e.kind==='prospect';
-     return `<tr class="participant-${prospect?'prospect':'member'}"><td><div class="attendee-line"><span class="kind-badge ${prospect?'prospect':'member'}">${prospect?'プロスペ':'メンバー'}</span><span class="attendee-name ${e.cancelled?'cancelled-name':''}">${esc(e.name)}${prospect&&sponsor(e)?`<span class="attendee-sponsor">（${esc(sponsor(e))}）</span>`:''}</span>${e.cancelled?'<span class="cancelled-badge">当キャン</span>':''}${e.duplicate?'<small class="warn">重複候補</small>':''}</div>${adminActive()?`<div class="admin-entry-actions"><small>${e.adminDeleted?'削除済み':e.cancelled?'当キャン':e.status==='yes'?'参加':e.status==='no'?'不参加':'未確定'}</small>${e.adminDeleted?'':`<button data-admin-action="edit" data-entry="${esc(e.id)}">編集</button>`}<button data-admin-action="${e.adminDeleted?'restore':'delete'}" data-entry="${esc(e.id)}">${e.adminDeleted?'復元':'削除'}</button></div>`:''}</td></tr>`;
+     return `<tr class="participant-${prospect?'prospect':'member'}"><td><div class="attendee-line"><span class="kind-badge ${prospect?'prospect':'member'}">${prospect?'プロスペ':'メンバー'}</span><span class="attendee-name ${e.cancelled?'cancelled-name':''}">${esc(e.name)}${prospect&&sponsor(e)?`<span class="attendee-sponsor">（${esc(sponsor(e))}）</span>`:''}</span>${e.cancelled?'<span class="cancelled-badge">当キャン</span>':''}${e.duplicate?'<small class="warn">重複候補</small>':''}</div>${seating?.row(e)||''}${adminActive()&&!seating?.editing()?`<div class="admin-entry-actions"><small>${e.adminDeleted?'削除済み':e.cancelled?'当キャン':e.status==='yes'?'参加':e.status==='no'?'不参加':'未確定'}</small>${e.adminDeleted?'':`<button data-admin-action="edit" data-entry="${esc(e.id)}">編集</button>`}<button data-admin-action="${e.adminDeleted?'restore':'delete'}" data-entry="${esc(e.id)}">${e.adminDeleted?'復元':'削除'}</button></div>`:''}</td></tr>`;
     }).join('')}</tbody></table></section>`;
    }).join('')||'<p class="empty">'+(filtered?'条件に合う参加者はいません。':'参加確定者はまだいません。')+'</p>';
    const current=data.entries.filter(e=>e.eventId===event?.id),sum=BarModel.summary(current);
@@ -85,8 +87,8 @@
   if(window.BarSharedSnapshot){const cached=window.BarSharedSnapshot;data=cached.db;uploads=cached.uploads;deletedEntries=cached.deletedEntries||[];lastLoaded=new Date().toLocaleString('ja-JP');}
   $('viewRefresh').onclick=()=>window.dispatchEvent(new Event('bar-refresh-request'));
   window.addEventListener('bar-active-date',e=>{if(activeDate!==e.detail){activeDate=e.detail;render();}});
-  window.addEventListener('bar-shared-ready',e=>{data=e.detail.db;uploads=e.detail.uploads;deletedEntries=e.detail.deletedEntries||[];loadError='';lastLoaded=new Date().toLocaleString('ja-JP');render();});
-  window.addEventListener('bar-shared-error',e=>{loadError=e.detail;render();});
+  window.addEventListener('bar-shared-ready',e=>{if(seating?.editing())return;seating?.load();data=e.detail.db;uploads=e.detail.uploads;deletedEntries=e.detail.deletedEntries||[];loadError='';lastLoaded=new Date().toLocaleString('ja-JP');render();});
+  window.addEventListener('bar-shared-error',e=>{if(seating?.editing())return;loadError=e.detail;render();});
   render();
  }else{
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
