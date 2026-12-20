@@ -122,7 +122,7 @@
  $('close').onclick=()=>$('dialog').close();
  $('form').onsubmit=e=>{e.preventDefault();guard(()=>{submit();$('dialog').close();});};
  $('newEvent').onclick=()=>{
-  modal('開催日の設定','<label>開催月<input id="month" type="month" value="'+today().slice(0,7)+'" required></label><label>初回（土曜・10日より前）<select id="first"></select></label><p class="muted" id="second"></p><p class="muted">登録した日程のうち、今日以降で最も近い開催回だけを表示します。過去の参加記録は残ります。</p>',()=>{const first=$('first').value;commit('開催回を作成',d=>M.pair(d,first));});
+  modal('開催日の設定','<label>開催月<input id="month" type="month" value="'+today().slice(0,7)+'" required></label><label>初回（10日より前で10日に最も近い土曜日）<select id="first"></select></label><p class="muted" id="second"></p><p class="muted">2回目は初回の14日後です。開催当日はその回を表示し、翌日に次回へ切り替えます。過去の参加記録は残ります。</p>',()=>{const first=$('first').value;commit('開催回を作成',d=>M.pair(d,first));});
   const update=()=>{$('first').innerHTML=M.candidates($('month').value).map(d=>`<option>${d}</option>`).join('');next();};
   const next=()=>{$('second').textContent=$('first').value?'2回目：'+M.plus($('first').value,14):'開催月を選択してください';};$('month').onchange=update;$('first').onchange=next;update();
  };

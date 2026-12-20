@@ -6,7 +6,7 @@
  const plus=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
  function candidates(month){
   if(!/^\d{4}-\d{2}$/.test(month)||!dateOK(month+'-01'))return [];
-  return Array.from({length:9},(_,i)=>month+'-'+String(i+1).padStart(2,'0')).filter(d=>new Date(d+'T00:00:00Z').getUTCDay()===6);
+  return Array.from({length:9},(_,i)=>month+'-'+String(i+1).padStart(2,'0')).filter(d=>new Date(d+'T00:00:00Z').getUTCDay()===6).slice(-1);
  }
  function empty(){return {schema:1,people:[],events:[],entries:[],history:[]};}
  function upcoming(events,today){return events.filter(e=>dateOK(e.date)&&e.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;}
@@ -16,15 +16,16 @@
   for(let offset=0;offset<2;offset++){
    const month=new Date(today+'T00:00:00Z');month.setUTCDate(1);month.setUTCMonth(month.getUTCMonth()+offset);
    const key=month.toISOString().slice(0,7),options=candidates(key);
-   const configured=events.map(e=>e.date).filter(d=>options.includes(d)).sort()[0];
-   const first=configured||options[0];dates.push(first,plus(first,14));
+   const first=options[0];dates.push(first,plus(first,14));
   }
-  const automatic=dates.filter(d=>d>=today).sort()[0],registered=upcoming(events,today);
-  if(registered&&registered.date<=automatic)return registered;
+  const automatic=dates.find(d=>d>=today);
+  // Ignore obsolete automatic dates already cached on a device or shared by another user.
+  const registered=events.find(e=>e.date===automatic);
+  if(registered)return registered;
   return {id:automatic,date:automatic,goal:0,prospectGoal:0,groups:{}};
  }
  function pair(db,first){
-  if(!dateOK(first)||!candidates(first.slice(0,7)).includes(first))throw Error('10日より前の土曜日を選んでください');
+  if(!dateOK(first)||!candidates(first.slice(0,7)).includes(first))throw Error('10日より前で10日に最も近い土曜日を選んでください');
   for(const date of [first,plus(first,14)])if(!db.events.some(e=>e.date===date))db.events.push({id:id(),date,goal:0,prospectGoal:0,groups:{}});
   db.events.sort((a,b)=>a.date.localeCompare(b.date));
  }
